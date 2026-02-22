@@ -1,0 +1,243 @@
+@model CreatePollViewModel
+@{
+    ViewData["Title"] = "Create Poll";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="h4 mb-1"><i class="bi bi-plus-circle-fill text-primary me-2"></i>Create a New Poll</h2>
+                <p class="text-muted small mb-4">You can create up to 5 polls.</p>
+
+                <form asp-action="Create" method="post" id="createPollForm">
+                    @Html.AntiForgeryToken()
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <!-- Question -->
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label fw-semibold"></label>
+                        <input asp-for="Title" class="form-control form-control-lg"
+                               placeholder="What would you like to ask?" />
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label fw-semibold"></label>
+                        <textarea asp-for="Description" class="form-control" rows="2"
+                                  placeholder="Add some context to your poll..."></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+
+                    <!-- Cover Image -->
+                    <div class="mb-4">
+                        <label asp-for="ImageUrl" class="form-label fw-semibold">
+                            <i class="bi bi-image me-1 text-secondary"></i>
+                        </label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="bi bi-link-45deg"></i></span>
+                            <input asp-for="ImageUrl" class="form-control"
+                                   placeholder="https://imgur.com/xxxxxxx  or  https://i.imgur.com/xxxxxxx.jpg"
+                                   oninput="previewImage(this.value, 'coverPreview')" />
+                        </div>
+                        <div class="form-text">Paste an imgur link to show a cover image on your poll.</div>
+                        <span asp-validation-for="ImageUrl" class="text-danger small"></span>
+                        <div id="coverPreview" class="mt-2" style="display:none;">
+                            <img class="img-fluid rounded border" style="max-height:180px; object-fit:cover;" alt="Cover preview" />
+                            <div class="img-error text-danger small mt-1" style="display:none;">
+                                <i class="bi bi-exclamation-triangle me-1"></i>Image could not load — check the URL.
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-3" />
+
+                    <!-- Options -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            Answer Options
+                            <span class="text-muted fw-normal">(min 2, max 10)</span>
+                        </label>
+                        <p class="text-muted small mb-3">
+                            Each option can have an optional imgur image that voters will see alongside the choice.
+                        </p>
+                        <div id="optionsList">
+                            @for (int i = 0; i < Model.Options.Count; i++)
+                            {
+                                <div class="option-card card bg-light border-0 mb-3 p-3 option-row">
+                                    <div class="d-flex align-items-center gap-2 mb-2">
+                                        <span class="badge bg-primary option-num">@(i + 1)</span>
+                                        <input type="text" name="Options[@i].OptionText"
+                                               class="form-control"
+                                               placeholder="Option text"
+                                               value="@Model.Options[i].OptionText" />
+                                        @if (i >= 2)
+                                        {
+                                            <button type="button" class="btn btn-outline-danger btn-sm remove-option flex-shrink-0">
+                                                <i class="bi bi-x-lg"></i>
+                                            </button>
+                                        }
+                                    </div>
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text bg-white"><i class="bi bi-image text-secondary"></i></span>
+                                        <input type="text" name="Options[@i].ImageUrl"
+                                               class="form-control img-url-input"
+                                               placeholder="imgur image URL (optional)"
+                                               value="@Model.Options[i].ImageUrl"
+                                               oninput="previewOptionImage(this, @i)" />
+                                    </div>
+                                    <div id="optPreview_@i" class="mt-2" style="display:none;">
+                                        <img class="img-fluid rounded border" style="max-height:120px; object-fit:cover;" alt="Option image" />
+                                        <div class="img-error text-danger small mt-1" style="display:none;">
+                                            <i class="bi bi-exclamation-triangle me-1"></i>Could not load image.
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <button type="button" id="addOption" class="btn btn-outline-secondary btn-sm mt-1">
+                            <i class="bi bi-plus-lg me-1"></i>Add Option
+                        </button>
+                    </div>
+
+                    <hr class="my-4" />
+
+                    <!-- Settings -->
+                    <h6 class="fw-semibold mb-3"><i class="bi bi-gear me-2"></i>Poll Settings</h6>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <div class="card bg-light border-0 p-3 h-100">
+                                <div class="form-check form-switch">
+                                    <input asp-for="RequireCaptcha" class="form-check-input" type="checkbox" role="switch" />
+                                    <label asp-for="RequireCaptcha" class="form-check-label fw-semibold">
+                                        <i class="bi bi-shield-check me-1 text-warning"></i>Require CAPTCHA
+                                    </label>
+                                </div>
+                                <p class="text-muted small mb-0 mt-1">Voters must pass a CAPTCHA, reducing spam.</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card bg-light border-0 p-3 h-100">
+                                <div class="form-check form-switch">
+                                    <input asp-for="AllowMultipleVotes" class="form-check-input" type="checkbox" role="switch" />
+                                    <label asp-for="AllowMultipleVotes" class="form-check-label fw-semibold">
+                                        <i class="bi bi-arrow-repeat me-1 text-info"></i>Allow Multiple Votes
+                                    </label>
+                                </div>
+                                <p class="text-muted small mb-0 mt-1">One account can vote more than once.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="ExpiresAt" class="form-label fw-semibold">
+                            <i class="bi bi-clock me-1"></i>Expiry Date / Time
+                        </label>
+                        <input asp-for="ExpiresAt" type="datetime-local" class="form-control" />
+                        <div class="form-text">Leave blank for no expiry.</div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a asp-action="Dashboard" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary px-5">
+                            <i class="bi bi-check-lg me-1"></i>Create Poll
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<partial name="_ValidationScriptsPartial" />
+<script>
+let optionCount = @Model.Options.Count;
+const MAX_OPTIONS = 10;
+
+// ── Add option ──────────────────────────────────────────────────────────────
+document.getElementById('addOption').addEventListener('click', function () {
+    if (optionCount >= MAX_OPTIONS) { alert('Maximum 10 options allowed.'); return; }
+    const idx = optionCount;
+    const card = document.createElement('div');
+    card.className = 'option-card card bg-light border-0 mb-3 p-3 option-row';
+    card.innerHTML = `
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="badge bg-primary option-num">${idx + 1}</span>
+            <input type="text" name="Options[${idx}].OptionText" class="form-control" placeholder="Option text" />
+            <button type="button" class="btn btn-outline-danger btn-sm remove-option flex-shrink-0">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="input-group input-group-sm">
+            <span class="input-group-text bg-white"><i class="bi bi-image text-secondary"></i></span>
+            <input type="text" name="Options[${idx}].ImageUrl" class="form-control img-url-input"
+                   placeholder="imgur image URL (optional)"
+                   oninput="previewOptionImage(this, ${idx})" />
+        </div>
+        <div id="optPreview_${idx}" class="mt-2" style="display:none;">
+            <img class="img-fluid rounded border" style="max-height:120px;object-fit:cover;" alt="Option image" />
+            <div class="img-error text-danger small mt-1" style="display:none;">
+                <i class="bi bi-exclamation-triangle me-1"></i>Could not load image.
+            </div>
+        </div>`;
+    document.getElementById('optionsList').appendChild(card);
+    optionCount++;
+    updateAddButton();
+});
+
+// ── Remove option ────────────────────────────────────────────────────────────
+document.getElementById('optionsList').addEventListener('click', function (e) {
+    const btn = e.target.closest('.remove-option');
+    if (!btn) return;
+    btn.closest('.option-row').remove();
+    renumberOptions();
+});
+
+function renumberOptions() {
+    const rows = document.querySelectorAll('.option-row');
+    optionCount = rows.length;
+    rows.forEach((row, i) => {
+        row.querySelector('.option-num').textContent = i + 1;
+        const textInput = row.querySelector('input[name$=".OptionText"]');
+        const imgInput  = row.querySelector('input[name$=".ImageUrl"]');
+        if (textInput) textInput.name = `Options[${i}].OptionText`;
+        if (imgInput)  imgInput.name  = `Options[${i}].ImageUrl`;
+    });
+    updateAddButton();
+}
+
+function updateAddButton() {
+    document.getElementById('addOption').disabled = optionCount >= MAX_OPTIONS;
+}
+
+// ── Image preview helpers ────────────────────────────────────────────────────
+function resolveImgur(url) {
+    if (!url || !url.includes('imgur.com')) return url;
+    if (url.startsWith('https://i.imgur.com/')) return url;
+    // page link → direct
+    const id = url.split('/').pop().split('?')[0];
+    if (id && !id.includes('a')) return `https://i.imgur.com/${id}.jpg`;
+    return url;
+}
+
+function previewImage(url, containerId) {
+    const box = document.getElementById(containerId);
+    if (!url || !url.includes('imgur.com')) { box.style.display = 'none'; return; }
+    const img = box.querySelector('img');
+    const err = box.querySelector('.img-error');
+    img.src = resolveImgur(url);
+    box.style.display = 'block';
+    err.style.display = 'none';
+    img.onerror = () => { img.style.display = 'none'; err.style.display = 'block'; };
+    img.onload  = () => { img.style.display = 'block'; err.style.display = 'none'; };
+}
+
+function previewOptionImage(input, idx) {
+    previewImage(input.value, `optPreview_${idx}`);
+}
+</script>
+}

@@ -1,0 +1,196 @@
+@model PollResultsViewModel
+@{
+    ViewData["Title"] = "Poll Results";
+    var poll = Model.Poll;
+    bool hasOptionImages = Model.OptionResults.Any(r => !string.IsNullOrEmpty(r.ImageUrl));
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+
+        <!-- Header Card -->
+        <div class="card border-0 shadow-sm mb-4 overflow-hidden">
+            @if (!string.IsNullOrEmpty(poll.ImageUrl))
+            {
+                <img src="@poll.ImageUrl" class="card-img-top poll-cover-img" alt="Poll cover"
+                     onerror="this.style.display='none'" />
+            }
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        @if (poll.IsOpen)
+                        {
+                            <span class="badge bg-success mb-2"><i class="bi bi-circle-fill me-1" style="font-size:.5rem;vertical-align:middle"></i>Open</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary mb-2">Closed</span>
+                        }
+                        <h1 class="h3 mb-1">@poll.Title</h1>
+                        @if (!string.IsNullOrEmpty(poll.Description))
+                        {
+                            <p class="text-muted">@poll.Description</p>
+                        }
+                        <div class="text-muted small">
+                            <i class="bi bi-person me-1"></i>@(poll.CreatedBy?.FullName ?? "Unknown")
+                            &nbsp;·&nbsp;
+                            <i class="bi bi-calendar me-1"></i>@poll.CreatedAt.ToString("MMM d, yyyy")
+                        </div>
+                    </div>
+                    @if (Model.IsOwner)
+                    {
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-2 flex-shrink-0">
+                            <i class="bi bi-star-fill me-1"></i>Your Poll
+                        </span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Total votes + vote button -->
+        <div class="d-flex align-items-center gap-3 mb-4">
+            <div class="display-6 fw-bold text-primary">@Model.TotalVotes</div>
+            <div class="text-muted">total vote@(Model.TotalVotes != 1 ? "s" : "")</div>
+            <div class="ms-auto">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-action="Vote" asp-route-id="@poll.Id"
+                       class="btn btn-primary btn-sm @(!poll.IsOpen ? "disabled" : "")">
+                        <i class="bi bi-hand-index me-1"></i>Vote
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Login" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>Login to Vote
+                    </a>
+                }
+            </div>
+        </div>
+
+        <!-- Results -->
+        @if (hasOptionImages)
+        {
+            <!-- Image card results grid -->
+            <div class="row g-3 mb-4">
+                @foreach (var result in Model.OptionResults)
+                {
+                    bool isWinner = result.VoteCount == Model.OptionResults.Max(r => r.VoteCount) && Model.TotalVotes > 0;
+                    <div class="col-md-6">
+                        <div class="card border-0 shadow-sm h-100 @(isWinner ? "border-primary border-2" : "") overflow-hidden">
+                            @if (!string.IsNullOrEmpty(result.ImageUrl))
+                            {
+                                <img src="@result.ImageUrl" class="card-img-top result-option-img"
+                                     alt="@result.OptionText"
+                                     onerror="this.style.display='none'" />
+                            }
+                            <div class="card-body p-3">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <span class="fw-semibold @(isWinner ? "text-primary" : "")">
+                                        @if (isWinner && Model.TotalVotes > 0)
+                                        {
+                                            <i class="bi bi-trophy-fill text-warning me-1"></i>
+                                        }
+                                        @result.OptionText
+                                    </span>
+                                    <span class="badge @(isWinner ? "bg-primary" : "bg-secondary") ms-2 flex-shrink-0">
+                                        @result.Percentage%
+                                    </span>
+                                </div>
+                                <div class="progress mb-1" style="height:8px; border-radius:4px;">
+                                    <div class="progress-bar @(isWinner ? "bg-primary" : "bg-secondary")"
+                                         style="width:@result.Percentage%"></div>
+                                </div>
+                                <div class="text-muted small">@result.VoteCount vote@(result.VoteCount != 1 ? "s" : "")</div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <!-- Bar chart results list -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body p-4">
+                    <h5 class="mb-3"><i class="bi bi-bar-chart-fill me-2 text-primary"></i>Results</h5>
+                    @foreach (var result in Model.OptionResults)
+                    {
+                        bool isWinner = result.VoteCount == Model.OptionResults.Max(r => r.VoteCount) && Model.TotalVotes > 0;
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="fw-medium @(isWinner ? "text-primary" : "")">
+                                    @if (isWinner && Model.TotalVotes > 0)
+                                    {
+                                        <i class="bi bi-trophy-fill text-warning me-1"></i>
+                                    }
+                                    @result.OptionText
+                                </span>
+                                <span class="text-muted small">
+                                    @result.VoteCount vote@(result.VoteCount != 1 ? "s" : "")
+                                    &nbsp;<strong>@result.Percentage%</strong>
+                                </span>
+                            </div>
+                            <div class="progress" style="height:12px; border-radius:6px;">
+                                <div class="progress-bar @(isWinner ? "bg-primary" : "bg-secondary")"
+                                     style="width:@result.Percentage%"></div>
+                            </div>
+                        </div>
+                    }
+
+                    @if (Model.TotalVotes == 0)
+                    {
+                        <div class="text-center text-muted py-3">
+                            <i class="bi bi-bar-chart display-4"></i>
+                            <p class="mt-2">No votes yet. Be the first!</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        <!-- Recent Voters -->
+        @if (Model.RecentVotes.Any())
+        {
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 pt-3 pb-0">
+                    <h5 class="mb-0"><i class="bi bi-people me-2"></i>Recent Voters</h5>
+                </div>
+                <div class="card-body p-0">
+                    <ul class="list-group list-group-flush">
+                        @foreach (var vote in Model.RecentVotes)
+                        {
+                            var voterName = vote.User?.FullName ?? vote.User?.Email ?? "Unknown";
+                            <li class="list-group-item d-flex align-items-center gap-3">
+                                <div class="avatar-circle flex-shrink-0">
+                                    @voterName.FirstOrDefault().ToString().ToUpper()
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div class="fw-medium">@voterName</div>
+                                    <div class="text-muted small">
+                                        voted for <strong>@vote.PollOption?.OptionText</strong>
+                                    </div>
+                                </div>
+                                <div class="text-muted small flex-shrink-0">
+                                    @vote.VotedAt.ToString("MMM d, HH:mm")
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        }
+
+        <div class="mt-3 d-flex gap-2">
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>All Polls
+            </a>
+            @if (Model.IsOwner)
+            {
+                <a asp-action="Dashboard" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-speedometer2 me-1"></i>My Dashboard
+                </a>
+            }
+        </div>
+    </div>
+</div>

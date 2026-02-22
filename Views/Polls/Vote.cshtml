@@ -1,0 +1,182 @@
+@model CastVoteViewModel
+@{
+    ViewData["Title"] = "Vote";
+    var recaptchaSiteKey = ViewBag.RecaptchaSiteKey as string;
+    bool hasOptionImages = Model.Options.Any(o => !string.IsNullOrEmpty(o.DirectImageUrl));
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+
+        <!-- Poll Header -->
+        <div class="card border-0 shadow-sm mb-4 overflow-hidden">
+            @if (!string.IsNullOrEmpty(Model.PollImageUrl))
+            {
+                <img src="@Model.PollImageUrl" class="card-img-top poll-cover-img"
+                     alt="Poll cover"
+                     onerror="this.style.display='none'" />
+            }
+            <div class="card-body p-4">
+                <div class="d-flex gap-2 mb-3 flex-wrap">
+                    @if (Model.IsOpen)
+                    {
+                        <span class="badge bg-success"><i class="bi bi-circle-fill me-1" style="font-size:.5rem;vertical-align:middle"></i>Open</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Closed</span>
+                    }
+                    @if (Model.RequireCaptcha)
+                    {
+                        <span class="badge bg-warning text-dark"><i class="bi bi-shield-check me-1"></i>CAPTCHA Required</span>
+                    }
+                    @if (Model.AllowMultipleVotes)
+                    {
+                        <span class="badge bg-info"><i class="bi bi-arrow-repeat me-1"></i>Multiple Votes Allowed</span>
+                    }
+                </div>
+
+                <h1 class="h3">@Model.PollTitle</h1>
+
+                @if (!string.IsNullOrEmpty(Model.PollDescription))
+                {
+                    <p class="text-muted">@Model.PollDescription</p>
+                }
+
+                <div class="text-muted small">
+                    <i class="bi bi-person me-1"></i>by @(Model.CreatedByName ?? "Unknown")
+                    <span class="mx-2">·</span>
+                    <i class="bi bi-calendar me-1"></i>@Model.CreatedAt.ToString("MMM d, yyyy")
+                    @if (Model.ExpiresAt.HasValue)
+                    {
+                        <span class="mx-2">·</span>
+                        <span class="@(!Model.IsOpen ? "text-danger" : "")">
+                            <i class="bi bi-clock me-1"></i>
+                            @(Model.IsOpen ? "Closes" : "Closed") @Model.ExpiresAt.Value.ToString("MMM d, HH:mm")
+                        </span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @if (!Model.IsOpen)
+        {
+            <div class="alert alert-secondary text-center mb-4">
+                <i class="bi bi-lock display-6 d-block mb-2"></i>
+                <strong>This poll is closed.</strong>
+            </div>
+            <div class="text-center">
+                <a asp-action="Results" asp-route-id="@Model.PollId" class="btn btn-primary">
+                    <i class="bi bi-bar-chart me-1"></i>View Results
+                </a>
+            </div>
+        }
+        else if (Model.AlreadyVoted)
+        {
+            <div class="alert alert-info text-center mb-4">
+                <i class="bi bi-check-circle display-6 d-block mb-2"></i>
+                <strong>You have already voted in this poll.</strong>
+            </div>
+            <div class="text-center">
+                <a asp-action="Results" asp-route-id="@Model.PollId" class="btn btn-primary">
+                    <i class="bi bi-bar-chart me-1"></i>View Results
+                </a>
+            </div>
+        }
+        else
+        {
+            <!-- Voting Form -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+
+                    <!-- Logged-in voter identity -->
+                    <div class="d-flex align-items-center gap-3 mb-4 p-3 bg-light rounded">
+                        <div class="avatar-circle flex-shrink-0">
+                            @Model.VoterDisplayName.FirstOrDefault().ToString().ToUpper()
+                        </div>
+                        <div>
+                            <div class="fw-semibold">@Model.VoterDisplayName</div>
+                            <div class="text-muted small">Voting as your registered account</div>
+                        </div>
+                        <a asp-controller="Account" asp-action="Login" class="ms-auto btn btn-outline-secondary btn-sm d-none">Switch</a>
+                    </div>
+
+                    <h5 class="mb-3">Choose your answer</h5>
+
+                    <form asp-action="Vote" asp-route-id="@Model.PollId" method="post" id="voteForm">
+                        @Html.AntiForgeryToken()
+
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                        <!-- Options — grid layout when any option has an image -->
+                        <div class="mb-4 @(hasOptionImages ? "option-grid" : "")">
+                            @foreach (var option in Model.Options)
+                            {
+                                var imgUrl = option.DirectImageUrl;
+                                bool hasImg = !string.IsNullOrEmpty(imgUrl);
+                                <div class="vote-option @(hasOptionImages ? "" : "mb-2")">
+                                    <input type="radio" name="SelectedOptionId" id="opt_@option.Id"
+                                           value="@option.Id" class="d-none vote-radio" />
+                                    <label for="opt_@option.Id"
+                                           class="vote-label rounded border cursor-pointer h-100 @(hasOptionImages ? "d-flex flex-column overflow-hidden" : "d-flex align-items-center p-3")">
+                                        @if (hasImg)
+                                        {
+                                            <div class="option-img-wrapper">
+                                                <img src="@imgUrl" class="option-img" alt="@option.OptionText"
+                                                     onerror="this.closest('.option-img-wrapper').style.display='none'" />
+                                            </div>
+                                            <div class="d-flex align-items-center gap-2 p-3 mt-auto">
+                                                <span class="vote-indicator"><i class="bi bi-circle"></i></span>
+                                                <span class="fw-medium">@option.OptionText</span>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="vote-indicator me-3"><i class="bi bi-circle"></i></span>
+                                            <span class="fw-medium">@option.OptionText</span>
+                                        }
+                                    </label>
+                                </div>
+                            }
+                        </div>
+
+                        <span asp-validation-for="SelectedOptionId" class="text-danger small d-block mb-3"></span>
+
+                        <!-- CAPTCHA -->
+                        @if (Model.RequireCaptcha && !string.IsNullOrEmpty(recaptchaSiteKey))
+                        {
+                            <div class="mb-3">
+                                <div class="g-recaptcha" data-sitekey="@recaptchaSiteKey"></div>
+                            </div>
+                        }
+
+                        <div class="d-flex justify-content-between align-items-center">
+                            <a asp-action="Results" asp-route-id="@Model.PollId" class="btn btn-outline-secondary btn-sm">
+                                <i class="bi bi-bar-chart me-1"></i>View Results
+                            </a>
+                            <button type="submit" class="btn btn-primary px-5" id="submitBtn">
+                                <i class="bi bi-check2 me-1"></i>Submit Vote
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<partial name="_ValidationScriptsPartial" />
+@if (Model.RequireCaptcha && !string.IsNullOrEmpty(recaptchaSiteKey))
+{
+    <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+}
+<script>
+document.querySelectorAll('.vote-radio').forEach(radio => {
+    radio.addEventListener('change', function () {
+        document.querySelectorAll('.vote-label').forEach(l => l.classList.remove('selected'));
+        this.nextElementSibling.classList.add('selected');
+    });
+});
+</script>
+}

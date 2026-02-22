@@ -1,0 +1,162 @@
+/* ===== SecurePoll Site Styles ===== */
+
+:root {
+    --brand: #0d6efd;
+    --brand-light: #e8f0ff;
+}
+
+body {
+    background: #f8f9fb;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+/* ── Navbar ── */
+.navbar-brand {
+    font-size: 1.3rem;
+    letter-spacing: -.02em;
+}
+
+/* ── Cards ── */
+.card {
+    border-radius: 12px;
+}
+
+.hover-card {
+    transition: transform .2s, box-shadow .2s;
+}
+.hover-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(0,0,0,.09) !important;
+}
+
+/* ── Vote options ── */
+.vote-label {
+    cursor: pointer;
+    transition: all .15s;
+    background: #fff;
+    user-select: none;
+}
+.vote-label:hover {
+    background: var(--brand-light);
+    border-color: var(--brand) !important;
+}
+.vote-label.selected {
+    background: var(--brand-light);
+    border-color: var(--brand) !important;
+    color: var(--brand);
+}
+.vote-label.selected .vote-indicator i::before {
+    content: "\f26e"; /* bi-check-circle-fill */
+    color: var(--brand);
+}
+
+/* ── Avatar circle ── */
+.avatar-circle {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--brand-light);
+    color: var(--brand);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: .9rem;
+}
+
+/* ── Progress bars ── */
+.progress {
+    background: #e9ecef;
+    border-radius: 6px;
+}
+.progress-bar {
+    border-radius: 6px;
+    transition: width 1s cubic-bezier(.4,0,.2,1);
+}
+
+/* ── Toast notification ── */
+.toast-notification {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: #212529;
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: .9rem;
+    z-index: 9999;
+    animation: slideInUp .3s ease, fadeOut .3s ease 2.7s forwards;
+    box-shadow: 0 4px 20px rgba(0,0,0,.25);
+}
+
+@keyframes slideInUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+}
+@keyframes fadeOut {
+    to { opacity: 0; transform: translateY(10px); }
+}
+
+/* ── Badges ── */
+.bg-primary-subtle { background: var(--brand-light) !important; }
+
+/* ── Cursor ── */
+.cursor-pointer { cursor: pointer; }
+
+/* ── Stats display numbers ── */
+.display-6 { font-size: 2rem; }
+
+/* ── Poll cover image ── */
+.poll-cover-img {
+    width: 100%;
+    max-height: 260px;
+    object-fit: cover;
+}
+
+/* ── Option image grid (vote page) ── */
+.option-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+.option-img-wrapper {
+    width: 100%;
+    height: 160px;
+    overflow: hidden;
+    background: #f0f0f0;
+}
+
+.option-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .3s;
+}
+
+.vote-label:hover .option-img,
+.vote-label.selected .option-img {
+    transform: scale(1.04);
+}
+
+/* ── Result option image (results page) ── */
+.result-option-img {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+}
+
+/* ── Table responsive ── */
+.table th {
+    font-size: .8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #6c757d;
+}
+
+/* ── Form switch ── */
+.form-check-input:checked {
+    background-color: var(--brand);
+    border-color: var(--brand);
+}
